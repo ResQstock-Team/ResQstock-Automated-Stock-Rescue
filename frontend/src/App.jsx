@@ -1,0 +1,212 @@
+import { useState, useEffect } from 'react'
+import Header from './components/Header'
+import Footer from './components/Footer'
+import AuthPage from './pages/AuthPage'
+import ManagerDashboard from './pages/ManagerDashboard'
+import ShopperPortal from './pages/ShopperPortal'
+import NgoPortal from './pages/NgoPortal'
+import AnalyticsPage from './pages/AnalyticsPage'
+import StatusBadge from './components/StatusBadge'
+import { getReservations, getDonations } from './api/client'
+import { Ticket, Truck, Clock } from 'lucide-react'
+
+const DEFAULT_VIEW_BY_ROLE = {
+  ROLE_STORE_MANAGER: 'inventory',
+  ROLE_CUSTOMER: 'flash-deals',
+  ROLE_NGO: 'available-surplus',
+}
+
+function loadStoredUser() {
+  try {
+    const raw = localStorage.getItem('currentUser')
+    return raw ? JSON.parse(raw) : null
+  } catch {
+    return null
+  }
+}
+
+// --- Inline sub-views wired directly to existing API endpoints ---
+
+function MyClaimTickets({ currentUser }) {
+  const [reservations, setReservations] = useState([])
+  const [loading, setLoading] = useState(true)
+  const [error, setError] = useState(null)
+
+  useEffect(() => {
+    const load = async () => {
+      setLoading(true)
+      try {
+        const res = await getReservations()
+        const mine = res.data.filter((r) => r.user?.userId === currentUser.userId)
+        setReservations(mine)
+        setError(null)
+      } catch (err) {
+        setError('Could not load your claim tickets. Is the backend running?')
+      } finally {
+        setLoading(false)
+      }
+    }
+    load()
+  }, [currentUser.userId])
+
+  return (
+    <div className="max-w-6xl mx-auto px-4 py-6">
+      <h1 className="text-2xl font-bold text-gray-900 mb-1 flex items-center gap-2">
+        <Ticket size={24} className="text-brand-700" />
+        My Claim Tickets
+      </h1>
+      <p className="text-gray-500 mb-6">Reservations you've made across flash deals.</p>
+
+      {error && <div className="card border-red-200 bg-red-50 text-red-700 text-sm mb-4">{error}</div>}
+
+      {loading ? (
+        <p className="text-gray-500">Loading...</p>
+      ) : reservations.length === 0 ? (
+        <div className="card text-center text-gray-400 py-10">
+          You haven't reserved anything yet. Check the Flash Deals Feed.
+        </div>
+      ) : (
+        <div className="space-y-3">
+          {reservations.map((r) => (
+            <div key={r.reservationId} className="card flex items-center justify-between gap-4">
+              <div>
+                <p className="font-semibold text-gray-900">{r.batch?.product?.name || 'Item'}</p>
+                <p className="text-xs text-gray-500 font-mono">{r.claimCode}</p>
+                <p className="text-xs text-gray-500">
+                  Qty {r.quantity} · ${Number(r.totalAmount).toFixed(2)}
+                </p>
+              </div>
+              <StatusBadge status={r.status} />
+            </div>
+          ))}
+        </div>
+      )}
+    </div>
+  )
+}
+
+function ClaimedDispatches({ currentUser }) {
+  const [donations, setDonations] = useState([])
+  const [loading, setLoading] = useState(true)
+  const [error, setError] = useState(null)
+
+  useEffect(() => {
+    const load = async () => {
+      setLoading(true)
+      try {
+        const res = await getDonations()
+        const mine = res.data.filter((d) => d.ngoUser?.userId === currentUser.userId)
+        setDonations(mine)
+        setError(null)
+      } catch (err) {
+        setError('Could not load claimed dispatches. Is the backend running?')
+      } finally {
+        setLoading(false)
+      }
+    }
+    load()
+  }, [currentUser.userId])
+
+  return (
+    <div className="max-w-6xl mx-auto px-4 py-6">
+      <h1 className="text-2xl font-bold text-gray-900 mb-1 flex items-center gap-2">
+        <Truck size={24} className="text-purple-600" />
+        Claimed Dispatches
+      </h1>
+      <p className="text-gray-500 mb-6">Surplus your organization has claimed for rescue.</p>
+
+      {error && <div className="card border-red-200 bg-red-50 text-red-700 text-sm mb-4">{error}</div>}
+
+      {loading ? (
+        <p className="text-gray-500">Loading...</p>
+      ) : donations.length === 0 ? (
+        <div className="card text-center text-gray-400 py-10">
+          No dispatches claimed yet. Check Available Surplus.
+        </div>
+      ) : (
+        <div className="space-y-3">
+          {donations.map((d) => (
+            <div key={d.donationId} className="card flex items-center justify-between gap-4">
+              <div>
+                <p className="font-semibold text-gray-900">{d.batch?.product?.name || 'Item'}</p>
+                <p className="text-xs text-gray-500">Qty {d.quantity}</p>
+                {d.status === 'ALLOCATED' ? (
+                  <p className="text-xs text-gray-500 font-mono">OTP: {d.handoverOtp}</p>
+                ) : (
+                  <p className="text-xs text-gray-500 flex items-center gap-1">
+                    <Clock size={12} /> Collected{' '}
+                    {d.collectedAt ? new Date(d.collectedAt).toLocaleString() : ''}
+                  </p>
+                )}
+              </div>
+              <StatusBadge status={d.status} />
+            </div>
+          ))}
+        </div>
+      )}
+    </div>
+  )
+}
+
+export default function App() {
+  const [currentUser, setCurrentUser] = useState(loadStoredUser)
+  const [activeView, setActiveView] = useState(() => {
+    const stored = loadStoredUser()
+    return stored ? DEFAULT_VIEW_BY_ROLE[stored.role] || 'inventory' : 'inventory'
+  })
+
+  const handleLoginSuccess = (userData) => {
+    setCurrentUser(userData)
+    setActiveView(DEFAULT_VIEW_BY_ROLE[userData.role] || 'inventory')
+  }
+
+  const handleSignOut = () => {
+    localStorage.removeItem('currentUser')
+    setCurrentUser(null)
+  }
+
+  const handleNavigateHome = () => {
+    if (currentUser) {
+      setActiveView(DEFAULT_VIEW_BY_ROLE[currentUser.role] || 'inventory')
+    }
+  }
+
+  if (!currentUser) {
+    return <AuthPage onLoginSuccess={handleLoginSuccess} />
+  }
+
+  const renderMainContent = () => {
+    switch (currentUser.role) {
+      case 'ROLE_STORE_MANAGER':
+        return activeView === 'analytics' ? <AnalyticsPage /> : <ManagerDashboard />
+      case 'ROLE_CUSTOMER':
+        return activeView === 'my-claims' ? (
+          <MyClaimTickets currentUser={currentUser} />
+        ) : (
+          <ShopperPortal />
+        )
+      case 'ROLE_NGO':
+        return activeView === 'claimed-dispatches' ? (
+          <ClaimedDispatches currentUser={currentUser} />
+        ) : (
+          <NgoPortal />
+        )
+      default:
+        return <ManagerDashboard />
+    }
+  }
+
+  return (
+    <div className="min-h-screen flex flex-col">
+      <Header
+        currentUser={currentUser}
+        activeView={activeView}
+        onNavigate={setActiveView}
+        onNavigateHome={handleNavigateHome}
+        onSignOut={handleSignOut}
+      />
+      <main className="flex-1">{renderMainContent()}</main>
+      <Footer />
+    </div>
+  )
+}

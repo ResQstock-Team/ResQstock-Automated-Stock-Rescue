@@ -1,0 +1,41 @@
+package com.inventory.engine.dto;
+
+import jakarta.validation.constraints.Email;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.Pattern;
+
+public class RegisterRequest {
+
+    @NotBlank
+    private String fullName;
+
+    @NotBlank
+    @Email
+    private String email;
+
+    @NotBlank
+    private String password;
+
+    @NotBlank
+    @Pattern(regexp = "ROLE_CUSTOMER|ROLE_STORE_MANAGER|ROLE_NGO",
+            message = "role must be one of ROLE_CUSTOMER, ROLE_STORE_MANAGER, ROLE_NGO")
+    private String role;
+
+    // Only required/used when role = ROLE_NGO.
+    private String organizationName;
+
+    public String getFullName() { return fullName; }
+    public void setFullName(String fullName) { this.fullName = fullName; }
+
+    public String getEmail() { return email; }
+    public void setEmail(String email) { this.email = email; }
+
+    public String getPassword() { return password; }
+    public void setPassword(String password) { this.password = password; }
+
+    public String getRole() { return role; }
+    public void setRole(String role) { this.role = role; }
+
+    public String getOrganizationName() { return organizationName; }
+    public void setOrganizationName(String organizationName) { this.organizationName = organizationName; }
+}
