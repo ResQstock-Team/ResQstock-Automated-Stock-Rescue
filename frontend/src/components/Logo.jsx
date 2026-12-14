@@ -1,29 +1,20 @@
 /**
- * Renders only the circular emblem + "ResQStock" wordmark from the full logo
- * lockup at /logo.png (which also contains a tagline below the wordmark).
- *
- * Technique: the outer wrapper is fixed at a short height with overflow
- * hidden, while the <img> itself renders at its natural (taller) height and
- * is pinned to the top via object-position, so only the top portion —
- * emblem + brand name — stays visible and the tagline line is clipped off.
+ * ResQStock logo.
+ *  - variant="horizontal" (default): emblem beside the wordmark. For header/footer.
+ *  - variant="stacked": emblem above the wordmark. For the sign-in page.
+ * `height` is the rendered height in px; width follows the image's own proportions.
  */
-export default function Logo({ className = '', height = 48 }) {
+export default function Logo({ variant = 'horizontal', height, className = '' }) {
+  const isStacked = variant === 'stacked'
+  const src = isStacked ? '/logo-stacked.png' : '/logo-horizontal.png'
+  const h = height ?? (isStacked ? 120 : 40)
+
   return (
-    <div
-      className={`flex items-center overflow-hidden ${className}`}
-      style={{ height, maxHeight: height }}
-    >
-      <img
-        src="/logo.png"
-        alt="ResQStock"
-        style={{
-          height: height * 1.8,
-          width: 'auto',
-          maxWidth: 'none',
-          objectFit: 'cover',
-          objectPosition: 'top',
-        }}
-      />
-    </div>
+    <img
+      src={src}
+      alt="ResQStock"
+      className={`block w-auto max-w-full ${className}`}
+      style={{ height: h }}
+    />
   )
 }

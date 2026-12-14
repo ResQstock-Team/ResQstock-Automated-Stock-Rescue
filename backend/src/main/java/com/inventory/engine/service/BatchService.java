@@ -67,12 +67,15 @@ public class BatchService {
     }
 
     public List<ProductBatch> getShopperEligibleBatches() {
+        // Statuses depend on today's date, so refresh them before listing.
+        dynamicPricingService.recalculateBatchPrices();
         return productBatchRepository.findByStatusIn(List.of("WARNING", "CRITICAL")).stream()
                 .filter(b -> b.getAvailableQuantity() != null && b.getAvailableQuantity() > 0)
                 .toList();
     }
 
     public List<ProductBatch> getDonationReadyBatches() {
+        dynamicPricingService.recalculateBatchPrices();
         return productBatchRepository.findByStatus("DONATION_READY").stream()
                 .filter(b -> b.getAvailableQuantity() != null && b.getAvailableQuantity() > 0)
                 .toList();

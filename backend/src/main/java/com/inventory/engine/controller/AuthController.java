@@ -7,28 +7,44 @@ import com.inventory.engine.repository.UserRepository;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.server.ResponseStatusException;
 
-/**
- * Intentionally simple: no Spring Security filter chain / JWT cascade.
- * This checks email+password against the seeded users table and returns
- * the user record (minus password) for the frontend role switcher to use.
- */
 @RestController
 @RequestMapping("/api/v1/auth")
 public class AuthController {
 
     private final UserRepository userRepository;
+    private final PasswordEncoder passwordEncoder;
 
-    public AuthController(UserRepository userRepository) {
+    public AuthController(UserRepository userRepository, PasswordEncoder passwordEncoder) {
         this.userRepository = userRepository;
+        this.passwordEncoder = passwordEncoder;
+    }
+
+    private boolean isHashed(String stored) {
+        return stored != null && stored.startsWith("$2");
+    }
+
+    private boolean passwordMatches(String raw, String stored) {
+        if (stored == null) return false;
+        // Seeded demo users still have plaintext passwords until their first login.
+        return isHashed(stored) ? passwordEncoder.matches(raw, stored) : stored.equals(raw);
     }
 
     @PostMapping("/login")
     public ResponseEntity<User> login(@Valid @RequestBody AuthRequest request) {
-        User user = userRepository.findByEmailAndPassword(request.getEmail(), request.getPassword())
+        User user = userRepository.findByEmail(request.getEmail())
+                .filter(u -> passwordMatches(request.getPassword(), u.getPassword()))
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Invalid credentials"));
+
+        // Upgrade legacy plaintext passwords to BCrypt on first successful login.
+        if (!isHashed(user.getPassword())) {
+            user.setPassword(passwordEncoder.encode(request.getPassword()));
+            userRepository.save(user);
+        }
+
         user.setPassword(null);
         return ResponseEntity.ok(user);
     }
@@ -54,7 +70,7 @@ public class AuthController {
         User user = new User();
         user.setFullName(request.getFullName());
         user.setEmail(request.getEmail());
-        user.setPassword(request.getPassword());
+        user.setPassword(passwordEncoder.encode(request.getPassword()));
         user.setRole(request.getRole());
         user.setOrganizationName("ROLE_NGO".equals(request.getRole()) ? request.getOrganizationName() : null);
 

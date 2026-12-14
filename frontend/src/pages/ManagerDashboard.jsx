@@ -27,7 +27,8 @@ function daysRemaining(expiryDate) {
   return Math.round(diffMs / (1000 * 60 * 60 * 24))
 }
 
-export default function ManagerDashboard() {
+export default function ManagerDashboard({ view = 'inventory' }) {
+  const showInward = view === 'inward'
   const [batches, setBatches] = useState([])
   const [products, setProducts] = useState([])
   const [form, setForm] = useState(emptyForm)
@@ -63,18 +64,23 @@ export default function ManagerDashboard() {
     }
   }
 
-  const handleInward = async (e) => {
+    const handleInward = async (e) => {
     e.preventDefault()
-    await inwardBatch({
-      productId: Number(form.productId),
-      batchCode: form.batchCode,
-      quantity: Number(form.quantity),
-      costPrice: Number(form.costPrice),
-      mfgDate: form.mfgDate,
-      expDate: form.expDate,
-    })
-    setForm(emptyForm)
-    loadData()
+    try {
+      await inwardBatch({
+        productId: Number(form.productId),
+        batchCode: form.batchCode,
+        quantity: Number(form.quantity),
+        costPrice: Number(form.costPrice),
+        mfgDate: form.mfgDate,
+        expDate: form.expDate,
+      })
+      setForm(emptyForm)
+      setError(null)
+      loadData()
+    } catch (err) {
+      setError(err?.response?.data?.message || 'Could not inward the batch.')
+    }
   }
 
   const handleFulfill = async (claimCode) => {
@@ -96,8 +102,8 @@ export default function ManagerDashboard() {
         <div className="card border-red-200 bg-red-50 text-red-700 text-sm">{error}</div>
       )}
 
-      <div className="grid md:grid-cols-2 gap-6">
-        <div className="card">
+            <div className={`grid gap-6 ${showInward ? 'max-w-xl' : 'md:grid-cols-2'}`}>
+                <div className={`card ${showInward ? '' : 'hidden'}`}>
           <h2 className="font-semibold text-gray-800 flex items-center gap-2 mb-4">
             <PackagePlus size={18} />
             Inward New Batch
@@ -172,7 +178,7 @@ export default function ManagerDashboard() {
           </form>
         </div>
 
-        <div className="card">
+                <div className={`card ${showInward ? 'hidden' : ''}`}>
           <h2 className="font-semibold text-gray-800 mb-4">Claim Verification</h2>
           <p className="text-sm text-gray-500 mb-3">
             Enter Customer Claim Code (e.g. CLM-1234) to confirm pickup.
@@ -185,7 +191,7 @@ export default function ManagerDashboard() {
         </div>
       </div>
 
-      <div className="card overflow-x-auto">
+            <div className={`card overflow-x-auto ${showInward ? 'hidden' : ''}`}>
         <div className="flex items-center justify-between mb-4">
           <h2 className="font-semibold text-gray-800">Inventory</h2>
           <button onClick={loadData} className="btn-secondary flex items-center gap-1.5 text-sm">

@@ -36,4 +36,9 @@ public class ReservationController {
     public ResponseEntity<Reservation> fulfill(@RequestParam String claimCode) {
         return ResponseEntity.ok(reservationService.fulfillByClaimCode(claimCode));
     }
+    // Shopper cancels their own PENDING reservation; stock is returned to the batch.
+    @PostMapping("/{id}/cancel")
+    public ResponseEntity<Reservation> cancel(@PathVariable Long id, @RequestParam Long userId) {
+        return ResponseEntity.ok(reservationService.cancelReservation(id, userId));
+    }
 }

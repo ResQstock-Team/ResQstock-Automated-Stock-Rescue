@@ -21,11 +21,10 @@ public class JacksonConfig {
     @Bean
     public Hibernate6Module hibernate6Module() {
         Hibernate6Module module = new Hibernate6Module();
-        // Serialize the real entity fields for an initialized proxy instead of
-        // just an "id" wrapper, since the frontend expects full nested objects
-        // (e.g. batch.product.name, batch.product.basePrice).
         module.disable(Hibernate6Module.Feature.USE_TRANSIENT_ANNOTATION);
-        module.configure(Hibernate6Module.Feature.SERIALIZE_IDENTIFIER_FOR_LAZY_NOT_LOADED_OBJECTS, false);
+        // Load lazy associations (batch, user, product, ngoUser) during JSON
+        // serialization instead of sending them as null.
+        module.enable(Hibernate6Module.Feature.FORCE_LAZY_LOADING);
         return module;
     }
 }

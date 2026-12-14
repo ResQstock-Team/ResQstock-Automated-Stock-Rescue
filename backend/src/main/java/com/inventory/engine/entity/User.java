@@ -2,7 +2,7 @@ package com.inventory.engine.entity;
 
 import jakarta.persistence.*;
 import java.time.Instant;
-
+import com.fasterxml.jackson.annotation.JsonProperty;
 @Entity
 @Table(name = "users")
 public class User {
@@ -18,6 +18,7 @@ public class User {
     @Column(name = "email", nullable = false, unique = true, length = 120)
     private String email;
 
+    @JsonProperty(access = JsonProperty.Access.WRITE_ONLY)
     @Column(name = "password", nullable = false, length = 100)
     private String password;
 

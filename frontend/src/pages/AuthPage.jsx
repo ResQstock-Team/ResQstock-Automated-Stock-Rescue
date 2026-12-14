@@ -1,10 +1,7 @@
 import { useState } from 'react'
-import axios from 'axios'
+import { login, register } from '../api/client'
 import { AlertCircle, Mail, Lock, User as UserIcon, Building2 } from 'lucide-react'
 import Logo from '../components/Logo'
-
-const AUTH_LOGIN_URL = 'http://localhost:8080/api/v1/auth/login'
-const AUTH_REGISTER_URL = 'http://localhost:8080/api/v1/auth/register'
 
 const ROLE_OPTIONS = [
   { value: 'ROLE_CUSTOMER', label: 'Customer / Shopper' },
@@ -48,10 +45,10 @@ export default function AuthPage({ onLoginSuccess }) {
           role: form.role,
           organizationName: form.role === 'ROLE_NGO' ? form.organizationName : null,
         }
-        const res = await axios.post(AUTH_REGISTER_URL, payload)
+                const res = await register(payload)
         userData = res.data
       } else {
-        const res = await axios.post(AUTH_LOGIN_URL, {
+      const res = await login({
           email: form.email,
           password: form.password,
         })
@@ -75,7 +72,7 @@ export default function AuthPage({ onLoginSuccess }) {
     <div className="min-h-screen bg-gradient-to-br from-emerald-50 via-white to-emerald-50 flex items-center justify-center px-4 py-10">
       <div className="w-full max-w-md">
         <div className="flex justify-center mb-6">
-          <Logo height={56} />
+                    <Logo variant="stacked" height={130} />
         </div>
 
         <div className="bg-white rounded-2xl shadow-xl border border-gray-100 p-6 sm:p-8">

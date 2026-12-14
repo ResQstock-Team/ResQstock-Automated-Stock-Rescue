@@ -23,6 +23,8 @@ export const createReservation = (payload) => client.post('/reservations', paylo
 export const fulfillReservation = (claimCode) =>
   client.post(`/reservations/fulfill?claimCode=${encodeURIComponent(claimCode)}`)
 export const getReservations = () => client.get('/reservations')
+export const cancelReservation = (reservationId, userId) =>
+  client.post(`/reservations/${reservationId}/cancel?userId=${userId}`)
 
 // --- Donations ---
 export const claimSurplus = (payload) => client.post('/donations', payload)
@@ -35,5 +37,5 @@ export const getStatusDistribution = () => client.get('/analytics/status-distrib
 
 // --- Auth ---
 export const login = (payload) => client.post('/auth/login', payload)
-
+export const register = (payload) => client.post('/auth/register', payload)
 export default client

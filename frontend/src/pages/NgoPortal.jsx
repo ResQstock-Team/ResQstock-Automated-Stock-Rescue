@@ -1,10 +1,8 @@
 import { useEffect, useState } from 'react'
 import { HeartHandshake, Clock, KeyRound } from 'lucide-react'
-import { getDonationReadyBatches, claimSurplus, verifyHandover } from '../api/client'
+import { getDonationReadyBatches, claimSurplus, verifyHandover, getDonations } from '../api/client'
 import VerifyCodeBox from '../components/VerifyCodeBox'
 
-// Seeded NGO demo user id (City Food Bank, ROLE_NGO).
-const DEMO_NGO_USER_ID = 3
 
 function hoursLeft(expiryDate) {
   const now = new Date()
@@ -13,11 +11,11 @@ function hoursLeft(expiryDate) {
   return Math.max(0, Math.round(diffMs / (1000 * 60 * 60)))
 }
 
-export default function NgoPortal() {
+export default function NgoPortal({ currentUser }) {
   const [batches, setBatches] = useState([])
   const [loading, setLoading] = useState(true)
   const [claiming, setClaiming] = useState(null)
-  const [otps, setOtps] = useState([]) // dispatches returned after claiming, kept in local state for display
+  const [otps, setOtps] = useState([]) // this NGO's dispatches, loaded from the backend
   const [error, setError] = useState(null)
 
   const loadData = async () => {
@@ -33,19 +31,32 @@ export default function NgoPortal() {
     }
   }
 
+  const loadDispatches = async () => {
+    try {
+      const res = await getDonations()
+      const mine = res.data
+        .filter((d) => d.ngoUser?.userId === currentUser.userId)
+        .sort((a, b) => b.donationId - a.donationId)
+      setOtps(mine)
+    } catch (err) {
+      // keep whatever is already on screen
+    }
+  }
+
   useEffect(() => {
     loadData()
+    loadDispatches()
   }, [])
 
   const handleClaim = async (batch) => {
     setClaiming(batch.batchId)
     try {
-      const res = await claimSurplus({
+      await claimSurplus({
         batchId: batch.batchId,
-        ngoUserId: DEMO_NGO_USER_ID,
+        ngoUserId: currentUser.userId,
         quantity: batch.availableQuantity,
       })
-      setOtps((prev) => [res.data, ...prev])
+      await loadDispatches()
       loadData()
     } catch (err) {
       alert(err?.response?.data?.message || 'Claim failed (surplus may already be allocated).')

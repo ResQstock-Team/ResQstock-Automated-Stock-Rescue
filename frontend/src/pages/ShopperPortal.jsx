@@ -3,8 +3,7 @@ import { ShoppingCart, Clock } from 'lucide-react'
 import { getShopperEligibleBatches, createReservation } from '../api/client'
 import ClaimModal from '../components/ClaimModal'
 
-// Seeded shopper demo user id (Shopper Sarah, ROLE_CUSTOMER).
-const DEMO_SHOPPER_USER_ID = 2
+
 
 function badgeForStatus(status, discountPct) {
   if (status === 'CRITICAL') {
@@ -16,7 +15,7 @@ function badgeForStatus(status, discountPct) {
   return { label: `${Number(discountPct).toFixed(0)}% OFF`, className: 'bg-gray-500' }
 }
 
-export default function ShopperPortal() {
+export default function ShopperPortal({ currentUser }) {
   const [batches, setBatches] = useState([])
   const [loading, setLoading] = useState(true)
   const [reserving, setReserving] = useState(null)
@@ -45,7 +44,7 @@ export default function ShopperPortal() {
     try {
       const res = await createReservation({
         batchId: batch.batchId,
-        userId: DEMO_SHOPPER_USER_ID,
+        userId: currentUser.userId,
         quantity: 1,
       })
       setActiveReservation(res.data)

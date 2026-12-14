@@ -7,7 +7,7 @@ import ShopperPortal from './pages/ShopperPortal'
 import NgoPortal from './pages/NgoPortal'
 import AnalyticsPage from './pages/AnalyticsPage'
 import StatusBadge from './components/StatusBadge'
-import { getReservations, getDonations } from './api/client'
+import { getReservations, getDonations, cancelReservation } from './api/client'
 import { Ticket, Truck, Clock } from 'lucide-react'
 
 const DEFAULT_VIEW_BY_ROLE = {
@@ -31,23 +31,38 @@ function MyClaimTickets({ currentUser }) {
   const [reservations, setReservations] = useState([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState(null)
+  const [cancelling, setCancelling] = useState(null)
+
+  const loadReservations = async () => {
+    setLoading(true)
+    try {
+      const res = await getReservations()
+      const mine = res.data.filter((r) => r.user?.userId === currentUser.userId)
+      setReservations(mine)
+      setError(null)
+    } catch (err) {
+      setError('Could not load your claim tickets. Is the backend running?')
+    } finally {
+      setLoading(false)
+    }
+  }
 
   useEffect(() => {
-    const load = async () => {
-      setLoading(true)
-      try {
-        const res = await getReservations()
-        const mine = res.data.filter((r) => r.user?.userId === currentUser.userId)
-        setReservations(mine)
-        setError(null)
-      } catch (err) {
-        setError('Could not load your claim tickets. Is the backend running?')
-      } finally {
-        setLoading(false)
-      }
-    }
-    load()
+    loadReservations()
   }, [currentUser.userId])
+
+  const handleCancel = async (reservationId) => {
+    if (!window.confirm('Cancel this reservation? The item will be released for other shoppers.')) return
+    setCancelling(reservationId)
+    try {
+      await cancelReservation(reservationId, currentUser.userId)
+      await loadReservations()
+    } catch (err) {
+      setError(err?.response?.data?.message || 'Could not cancel the reservation.')
+    } finally {
+      setCancelling(null)
+    }
+  }
 
   return (
     <div className="max-w-6xl mx-auto px-4 py-6">
@@ -76,7 +91,18 @@ function MyClaimTickets({ currentUser }) {
                   Qty {r.quantity} · ${Number(r.totalAmount).toFixed(2)}
                 </p>
               </div>
-              <StatusBadge status={r.status} />
+              <div className="flex items-center gap-3">
+                <StatusBadge status={r.status} />
+                {r.status === 'PENDING' && (
+                  <button
+                    onClick={() => handleCancel(r.reservationId)}
+                    disabled={cancelling === r.reservationId}
+                    className="btn-secondary text-sm"
+                  >
+                    {cancelling === r.reservationId ? 'Cancelling...' : 'Cancel'}
+                  </button>
+                )}
+              </div>
             </div>
           ))}
         </div>
@@ -178,18 +204,18 @@ export default function App() {
   const renderMainContent = () => {
     switch (currentUser.role) {
       case 'ROLE_STORE_MANAGER':
-        return activeView === 'analytics' ? <AnalyticsPage /> : <ManagerDashboard />
+        return activeView === 'analytics' ? <AnalyticsPage /> : <ManagerDashboard view={activeView} />
       case 'ROLE_CUSTOMER':
         return activeView === 'my-claims' ? (
           <MyClaimTickets currentUser={currentUser} />
         ) : (
-          <ShopperPortal />
+          <ShopperPortal currentUser={currentUser} />
         )
       case 'ROLE_NGO':
         return activeView === 'claimed-dispatches' ? (
           <ClaimedDispatches currentUser={currentUser} />
         ) : (
-          <NgoPortal />
+          <NgoPortal currentUser={currentUser} />
         )
       default:
         return <ManagerDashboard />
