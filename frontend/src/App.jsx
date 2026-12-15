@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react'
-import Header from './components/Header'
+import Navbar from './components/Navbar'
 import Footer from './components/Footer'
 import AuthPage from './pages/AuthPage'
 import ManagerDashboard from './pages/ManagerDashboard'
@@ -204,7 +204,11 @@ export default function App() {
   const renderMainContent = () => {
     switch (currentUser.role) {
       case 'ROLE_STORE_MANAGER':
-        return activeView === 'analytics' ? <AnalyticsPage /> : <ManagerDashboard view={activeView} />
+        return activeView === 'analytics' ? (
+          <AnalyticsPage onNavigate={setActiveView} />
+        ) : (
+          <ManagerDashboard view={activeView} onNavigate={setActiveView} />
+        )
       case 'ROLE_CUSTOMER':
         return activeView === 'my-claims' ? (
           <MyClaimTickets currentUser={currentUser} />
@@ -218,13 +222,13 @@ export default function App() {
           <NgoPortal currentUser={currentUser} />
         )
       default:
-        return <ManagerDashboard />
+        return <ManagerDashboard onNavigate={setActiveView} />
     }
   }
 
   return (
     <div className="min-h-screen flex flex-col">
-      <Header
+      <Navbar
         currentUser={currentUser}
         activeView={activeView}
         onNavigate={setActiveView}

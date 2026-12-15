@@ -1,0 +1,4 @@
+Delete this file from your project (replaced by Navbar.jsx):
+  frontend/src/components/Header.jsx
+
+Then run:  cd frontend && npm install

@@ -1,7 +1,12 @@
 import { useState } from 'react'
 import { CheckCircle2, AlertCircle } from 'lucide-react'
 
-export default function VerifyCodeBox({ placeholder, buttonLabel, onSubmit }) {
+/**
+ * Single-input code verifier.
+ *  - onSubmit(code) must return a success message (string) or throw.
+ *  - normalize(value) optionally rewrites the input as the user types (e.g. uppercase).
+ */
+export default function VerifyCodeBox({ placeholder, buttonLabel, onSubmit, normalize, inputLabel }) {
   const [code, setCode] = useState('')
   const [feedback, setFeedback] = useState(null) // { type: 'success' | 'error', message }
   const [loading, setLoading] = useState(false)
@@ -23,27 +28,47 @@ export default function VerifyCodeBox({ placeholder, buttonLabel, onSubmit }) {
     }
   }
 
+  const handleChange = (e) => {
+    const value = e.target.value
+    setCode(normalize ? normalize(value) : value)
+  }
+
   return (
-    <form onSubmit={handleSubmit} className="flex flex-col gap-2">
-      <div className="flex gap-2">
-        <input
-          className="input font-mono"
-          placeholder={placeholder}
-          value={code}
-          onChange={(e) => setCode(e.target.value)}
-        />
-        <button type="submit" className="btn-primary whitespace-nowrap" disabled={loading}>
-          {loading ? 'Checking...' : buttonLabel}
-        </button>
+    <form onSubmit={handleSubmit} className="flex flex-col gap-3">
+      <div>
+        {inputLabel && (
+          <label htmlFor="verify-code-input" className="field-label">
+            {inputLabel}
+          </label>
+        )}
+        <div className="flex flex-col gap-2 sm:flex-row">
+          <input
+            id="verify-code-input"
+            className="input num tracking-wide"
+            placeholder={placeholder}
+            value={code}
+            onChange={handleChange}
+            autoComplete="off"
+            spellCheck={false}
+          />
+          <button type="submit" className="btn-primary whitespace-nowrap" disabled={loading || !code.trim()}>
+            {loading ? 'Checking...' : buttonLabel}
+          </button>
+        </div>
       </div>
       {feedback && (
         <div
-          className={`flex items-center gap-1.5 text-sm ${
-            feedback.type === 'success' ? 'text-green-700' : 'text-red-600'
+          role="status"
+          className={`flex items-start gap-2 rounded-xl px-3 py-2 text-sm ${
+            feedback.type === 'success' ? 'bg-esg-tint text-forest' : 'bg-danger-bg text-danger'
           }`}
         >
-          {feedback.type === 'success' ? <CheckCircle2 size={16} /> : <AlertCircle size={16} />}
-          {feedback.message}
+          {feedback.type === 'success' ? (
+            <CheckCircle2 size={16} className="mt-0.5 shrink-0" />
+          ) : (
+            <AlertCircle size={16} className="mt-0.5 shrink-0" />
+          )}
+          <span>{feedback.message}</span>
         </div>
       )}
     </form>

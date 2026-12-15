@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
-import { Zap, PackagePlus, RefreshCw } from 'lucide-react'
+import { motion } from 'framer-motion'
+import { Zap, AlertCircle, CheckCircle2, RefreshCw } from 'lucide-react'
 import {
   getBatches,
   getProducts,
@@ -7,8 +8,13 @@ import {
   runPricingEngine,
   fulfillReservation,
 } from '../api/client'
-import StatusBadge from '../components/StatusBadge'
-import VerifyCodeBox from '../components/VerifyCodeBox'
+import PageHeader from '../components/PageHeader'
+import ClaimVerificationCard from '../components/manager/ClaimVerificationCard'
+import SnapshotMetrics from '../components/manager/SnapshotMetrics'
+import InventoryTable from '../components/manager/InventoryTable'
+import InwardForm from '../components/manager/InwardForm'
+import PricingPreview from '../components/manager/PricingPreview'
+import { countStaleBatches, plural } from '../utils/batch'
 
 const emptyForm = {
   productId: '',
@@ -19,22 +25,16 @@ const emptyForm = {
   expDate: '',
 }
 
-function daysRemaining(expiryDate) {
-  const today = new Date()
-  today.setHours(0, 0, 0, 0)
-  const expiry = new Date(expiryDate)
-  const diffMs = expiry - today
-  return Math.round(diffMs / (1000 * 60 * 60 * 24))
-}
-
-export default function ManagerDashboard({ view = 'inventory' }) {
+export default function ManagerDashboard({ view = 'inventory', onNavigate }) {
   const showInward = view === 'inward'
   const [batches, setBatches] = useState([])
   const [products, setProducts] = useState([])
   const [form, setForm] = useState(emptyForm)
   const [running, setRunning] = useState(false)
+  const [inwarding, setInwarding] = useState(false)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState(null)
+  const [notice, setNotice] = useState(null)
 
   const loadData = async () => {
     setLoading(true)
@@ -54,18 +54,28 @@ export default function ManagerDashboard({ view = 'inventory' }) {
     loadData()
   }, [])
 
+  useEffect(() => {
+    if (!notice) return undefined
+    const timer = setTimeout(() => setNotice(null), 5000)
+    return () => clearTimeout(timer)
+  }, [notice])
+
   const handleRunPricing = async () => {
     setRunning(true)
     try {
       const res = await runPricingEngine()
       setBatches(res.data)
+      setError(null)
+    } catch (err) {
+      setError(err?.response?.data?.message || 'Could not update prices. Please try again.')
     } finally {
       setRunning(false)
     }
   }
 
-    const handleInward = async (e) => {
+  const handleInward = async (e) => {
     e.preventDefault()
+    setInwarding(true)
     try {
       await inwardBatch({
         productId: Number(form.productId),
@@ -75,172 +85,116 @@ export default function ManagerDashboard({ view = 'inventory' }) {
         mfgDate: form.mfgDate,
         expDate: form.expDate,
       })
+      setNotice(`Batch ${form.batchCode} was added to your inventory.`)
       setForm(emptyForm)
       setError(null)
       loadData()
     } catch (err) {
       setError(err?.response?.data?.message || 'Could not inward the batch.')
+    } finally {
+      setInwarding(false)
     }
   }
 
   const handleFulfill = async (claimCode) => {
     const res = await fulfillReservation(claimCode)
-    return `Reservation ${res.data.claimCode} marked FULFILLED.`
+    return `Pickup confirmed — ${res.data.claimCode} has been handed over.`
   }
 
+  const staleCount = loading ? 0 : countStaleBatches(batches)
+
   return (
-    <div className="max-w-6xl mx-auto px-4 py-6 space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="text-2xl font-bold text-gray-900">Store Manager Dashboard</h1>
-        <button onClick={handleRunPricing} disabled={running} className="btn-primary flex items-center gap-2">
-          <Zap size={18} />
-          {running ? 'Running Pricing Engine...' : 'Run Dynamic Pricing Engine Now'}
-        </button>
-      </div>
+    <motion.div
+      key={view}
+      initial={{ opacity: 0, y: 6 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{ duration: 0.2, ease: 'easeOut' }}
+      className="page-container space-y-6 py-8"
+    >
+      <PageHeader
+        title={showInward ? 'Inward New Batch' : 'Store Manager Dashboard'}
+        subtitle={
+          showInward
+            ? 'Receive stock and preview how its price will step down over time.'
+            : 'Live inventory, pricing and customer pickups in one place.'
+        }
+        actions={
+          <button type="button" onClick={handleRunPricing} disabled={running} className="btn-primary">
+            <Zap size={16} />
+            {running ? 'Updating prices…' : 'Run Pricing Engine'}
+          </button>
+        }
+      />
 
       {error && (
-        <div className="card border-red-200 bg-red-50 text-red-700 text-sm">{error}</div>
+        <div role="alert" className="flex items-start gap-2 rounded-2xl border border-danger/20 bg-danger-bg px-4 py-3 text-sm text-danger">
+          <AlertCircle size={18} className="mt-0.5 shrink-0" />
+          <span>{error}</span>
+        </div>
       )}
 
-            <div className={`grid gap-6 ${showInward ? 'max-w-xl' : 'md:grid-cols-2'}`}>
-                <div className={`card ${showInward ? '' : 'hidden'}`}>
-          <h2 className="font-semibold text-gray-800 flex items-center gap-2 mb-4">
-            <PackagePlus size={18} />
-            Inward New Batch
-          </h2>
-          <form onSubmit={handleInward} className="space-y-3">
-            <select
-              className="input"
-              required
-              value={form.productId}
-              onChange={(e) => setForm({ ...form, productId: e.target.value })}
-            >
-              <option value="">Select Product SKU...</option>
-              {products.map((p) => (
-                <option key={p.productId} value={p.productId}>
-                  {p.sku} — {p.name}
-                </option>
-              ))}
-            </select>
-            <input
-              className="input"
-              placeholder="Batch Code (e.g. MILK-TEST-01)"
-              required
-              value={form.batchCode}
-              onChange={(e) => setForm({ ...form, batchCode: e.target.value })}
-            />
-            <div className="grid grid-cols-2 gap-3">
-              <input
-                className="input"
-                type="number"
-                min="1"
-                placeholder="Initial Quantity"
-                required
-                value={form.quantity}
-                onChange={(e) => setForm({ ...form, quantity: e.target.value })}
-              />
-              <input
-                className="input"
-                type="number"
-                step="0.01"
-                min="0"
-                placeholder="Cost Price"
-                required
-                value={form.costPrice}
-                onChange={(e) => setForm({ ...form, costPrice: e.target.value })}
-              />
-            </div>
-            <div className="grid grid-cols-2 gap-3">
-              <div>
-                <label className="text-xs text-gray-500">Manufacture Date</label>
-                <input
-                  className="input"
-                  type="date"
-                  required
-                  value={form.mfgDate}
-                  onChange={(e) => setForm({ ...form, mfgDate: e.target.value })}
-                />
-              </div>
-              <div>
-                <label className="text-xs text-gray-500">Expiry Date</label>
-                <input
-                  className="input"
-                  type="date"
-                  required
-                  value={form.expDate}
-                  onChange={(e) => setForm({ ...form, expDate: e.target.value })}
-                />
-              </div>
-            </div>
-            <button type="submit" className="btn-primary w-full">
-              Inward Batch
+      {notice && (
+        <div role="status" className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-forest/15 bg-esg-tint px-4 py-3 text-sm text-forest">
+          <span className="flex items-center gap-2">
+            <CheckCircle2 size={18} className="shrink-0" />
+            {notice}
+          </span>
+          {onNavigate && (
+            <button type="button" onClick={() => onNavigate('inventory')} className="font-semibold underline-offset-2 hover:underline">
+              View inventory
             </button>
-          </form>
+          )}
         </div>
+      )}
 
-                <div className={`card ${showInward ? 'hidden' : ''}`}>
-          <h2 className="font-semibold text-gray-800 mb-4">Claim Verification</h2>
-          <p className="text-sm text-gray-500 mb-3">
-            Enter Customer Claim Code (e.g. CLM-1234) to confirm pickup.
-          </p>
-          <VerifyCodeBox
-            placeholder="CLM-1234"
-            buttonLabel="Confirm Pickup"
-            onSubmit={handleFulfill}
+      {showInward ? (
+        <div className="grid items-start gap-6 lg:grid-cols-5">
+          <div className="lg:col-span-3">
+            <InwardForm
+              form={form}
+              setForm={setForm}
+              products={products}
+              existingCodes={batches.map((b) => b.batchCode)}
+              onSubmit={handleInward}
+              onReset={() => setForm(emptyForm)}
+              submitting={inwarding}
+            />
+          </div>
+          <div className="lg:col-span-2">
+            <PricingPreview form={form} products={products} />
+          </div>
+        </div>
+      ) : (
+        <>
+          {staleCount > 0 && (
+            <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-warn/25 bg-warn-bg px-4 py-3 text-sm text-[#92400E]">
+              <span className="flex items-center gap-2">
+                <RefreshCw size={16} className="shrink-0" />
+                {plural(staleCount, 'batch')} {staleCount === 1 ? 'has' : 'have'} an out-of-date price or status.
+              </span>
+              <button type="button" onClick={handleRunPricing} disabled={running} className="font-semibold underline-offset-2 hover:underline disabled:opacity-50">
+                {running ? 'Updating…' : 'Update prices now'}
+              </button>
+            </div>
+          )}
+
+          <div className="grid items-stretch gap-6 lg:grid-cols-5">
+            <div className="lg:col-span-2">
+              <ClaimVerificationCard onVerify={handleFulfill} />
+            </div>
+            <div className="lg:col-span-3">
+              <SnapshotMetrics batches={batches} loading={loading} />
+            </div>
+          </div>
+
+          <InventoryTable
+            batches={batches}
+            loading={loading}
+            onRefresh={loadData}
+            onGoInward={() => onNavigate && onNavigate('inward')}
           />
-        </div>
-      </div>
-
-            <div className={`card overflow-x-auto ${showInward ? 'hidden' : ''}`}>
-        <div className="flex items-center justify-between mb-4">
-          <h2 className="font-semibold text-gray-800">Inventory</h2>
-          <button onClick={loadData} className="btn-secondary flex items-center gap-1.5 text-sm">
-            <RefreshCw size={14} />
-            Refresh
-          </button>
-        </div>
-        {loading ? (
-          <p className="text-gray-500 text-sm">Loading inventory...</p>
-        ) : (
-          <table className="w-full text-sm">
-            <thead>
-              <tr className="text-left text-gray-500 border-b border-gray-200">
-                <th className="py-2 pr-3">Batch Code</th>
-                <th className="py-2 pr-3">Product</th>
-                <th className="py-2 pr-3">Expiry</th>
-                <th className="py-2 pr-3">Days Left</th>
-                <th className="py-2 pr-3">Qty</th>
-                <th className="py-2 pr-3">Discount</th>
-                <th className="py-2 pr-3">Price</th>
-                <th className="py-2 pr-3">Status</th>
-              </tr>
-            </thead>
-            <tbody>
-              {batches.map((b) => (
-                <tr key={b.batchId} className="border-b border-gray-100">
-                  <td className="py-2 pr-3 font-mono">{b.batchCode}</td>
-                  <td className="py-2 pr-3">{b.product?.name}</td>
-                  <td className="py-2 pr-3">{b.expiryDate}</td>
-                  <td className="py-2 pr-3">{daysRemaining(b.expiryDate)}</td>
-                  <td className="py-2 pr-3">{b.availableQuantity}</td>
-                  <td className="py-2 pr-3">{Number(b.currentDiscountPct).toFixed(0)}%</td>
-                  <td className="py-2 pr-3">${Number(b.currentPrice).toFixed(2)}</td>
-                  <td className="py-2 pr-3">
-                    <StatusBadge status={b.status} />
-                  </td>
-                </tr>
-              ))}
-              {batches.length === 0 && (
-                <tr>
-                  <td colSpan={8} className="py-6 text-center text-gray-400">
-                    No batches yet. Inward one above.
-                  </td>
-                </tr>
-              )}
-            </tbody>
-          </table>
-        )}
-      </div>
-    </div>
+        </>
+      )}
+    </motion.div>
   )
 }
