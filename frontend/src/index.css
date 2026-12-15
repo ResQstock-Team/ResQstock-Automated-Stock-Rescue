@@ -9,29 +9,22 @@
   }
 
   body {
-    @apply font-sans text-ink min-h-screen;
-    background-color: #EEF5F0;
-    background-image:
-      radial-gradient(at 0% 0%, rgba(16, 185, 129, 0.22) 0px, transparent 50%),
-      radial-gradient(at 100% 0%, rgba(20, 184, 166, 0.18) 0px, transparent 48%),
-      radial-gradient(at 85% 90%, rgba(245, 158, 11, 0.14) 0px, transparent 50%),
-      radial-gradient(at 10% 85%, rgba(52, 211, 153, 0.16) 0px, transparent 50%);
-    background-attachment: fixed;
+    @apply min-h-screen bg-canvas font-sans text-ink;
   }
 
   h1,
   h2,
   h3,
   h4 {
-    letter-spacing: -0.025em;
+    letter-spacing: -0.02em;
   }
 
   ::selection {
-    background-color: rgb(16 185 129 / 0.22);
+    background-color: rgb(223 96 53 / 0.2);
   }
 
   :focus-visible {
-    outline: 2px solid #059669;
+    outline: 2px solid #DF6035;
     outline-offset: 2px;
   }
 }
@@ -41,41 +34,46 @@
     @apply mx-auto w-full max-w-6xl px-4 sm:px-6;
   }
 
-  /* Frosted Glass Bento Card */
+  /* Crisp White Card on Slate Canvas */
   .card {
-    @apply rounded-3xl border border-white/80 bg-white/70 p-6 shadow-glass backdrop-blur-xl ring-1 ring-emerald-950/5 transition-all duration-300 hover:bg-white/80 hover:shadow-glass-hover;
+    @apply rounded-2xl border border-line bg-surface p-5 shadow-card transition-all duration-200 hover:shadow-card-hover;
   }
 
-  /* Highlighted Dark-Glass Bento Card (optional for Hero KPIs) */
-  .card-dark-glass {
-    @apply rounded-3xl border border-white/15 bg-gradient-to-br from-emerald-950/90 via-teal-950/90 to-slate-900/90 p-6 text-white shadow-xl backdrop-blur-xl;
+  /* Deep Slate Blue Anchor Card (for Hero Banners & Key KPIs) */
+  .card-anchor {
+    @apply rounded-2xl border border-anchor-dark/40 bg-gradient-to-br from-anchor via-anchor to-anchor-dark p-6 text-white shadow-card-hover;
   }
 
-  /* Vibrant Gradient Primary CTA */
+  /* Primary Amber CTA */
   .btn-primary {
-    @apply inline-flex items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-emerald-600 via-emerald-600 to-teal-600 px-5 py-2.5 text-sm font-semibold text-white shadow-glow transition-all duration-200 hover:-translate-y-0.5 hover:from-emerald-500 hover:to-teal-500 active:translate-y-0 disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:translate-y-0;
+    @apply inline-flex items-center justify-center gap-2 rounded-xl bg-amberbrand px-4 py-2.5 text-sm font-semibold text-white shadow-amber transition-all duration-200 hover:-translate-y-0.5 hover:bg-amberbrand-hover active:translate-y-0 disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:translate-y-0;
   }
 
-  /* Frosted Secondary Button */
+  /* Slate Blue Secondary CTA */
+  .btn-anchor {
+    @apply inline-flex items-center justify-center gap-2 rounded-xl bg-anchor px-4 py-2.5 text-sm font-semibold text-white transition-colors duration-200 hover:bg-anchor-hover disabled:cursor-not-allowed disabled:opacity-50;
+  }
+
+  /* Clean Outline Secondary Button */
   .btn-secondary {
-    @apply inline-flex items-center justify-center gap-2 rounded-2xl border border-white/80 bg-white/65 px-4 py-2.5 text-sm font-semibold text-ink shadow-sm backdrop-blur-md transition-all duration-200 hover:bg-white/90 hover:shadow disabled:cursor-not-allowed disabled:opacity-50;
+    @apply inline-flex items-center justify-center gap-2 rounded-xl border border-line bg-surface px-4 py-2.5 text-sm font-semibold text-ink transition-colors duration-200 hover:border-anchor/30 hover:bg-ice-soft disabled:cursor-not-allowed disabled:opacity-50;
   }
 
-  /* Translucent Glass Input */
+  /* Inputs */
   .input {
-    @apply w-full rounded-2xl border border-emerald-950/10 bg-white/65 px-3.5 py-2.5 text-sm text-ink placeholder:text-slate-400 backdrop-blur-md transition-all duration-200 focus:border-emerald-500 focus:bg-white/95 focus:outline-none focus:ring-4 focus:ring-emerald-500/15 disabled:bg-slate-100/60 disabled:text-slate-400;
+    @apply w-full rounded-xl border border-line bg-surface px-3.5 py-2.5 text-sm text-ink placeholder:text-muted/70 transition-all duration-200 focus:border-anchor focus:outline-none focus:ring-2 focus:ring-ice disabled:bg-canvas disabled:text-muted;
   }
 
   .field-label {
-    @apply mb-1.5 block text-xs font-semibold uppercase tracking-wider text-slate-600;
+    @apply mb-1.5 block text-xs font-semibold uppercase tracking-wider text-muted;
   }
 
-  /* Data, prices, codes: JetBrains Mono with tabular figures */
+  /* Data, prices, codes: Fira Code with tabular figures */
   .num {
     @apply font-mono tabular-nums;
   }
 
   .skeleton {
-    @apply animate-pulse rounded-xl bg-emerald-900/10;
+    @apply animate-pulse rounded-lg bg-line/70;
   }
 }

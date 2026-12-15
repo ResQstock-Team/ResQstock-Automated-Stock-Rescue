@@ -61,20 +61,20 @@ export default function Navbar({ currentUser, activeView, onNavigate, onNavigate
       : currentUser.fullName
 
   return (
-   <header className="sticky top-0 z-30 border-b border-white/60 bg-white/60 backdrop-blur-2xl shadow-sm">
-      <div className="page-container flex flex-wrap items-center justify-between gap-x-4 gap-y-2 py-3">
+    <header className="sticky top-0 z-30 border-b border-line bg-surface/95 backdrop-blur-xl shadow-sm">
+      <div className="page-container flex min-h-[80px] flex-wrap items-center justify-between gap-x-4 gap-y-3 py-4">
         <button
           type="button"
           onClick={onNavigateHome}
-          className="flex items-center rounded-lg"
+          className="flex items-center rounded-lg py-0.5"
           aria-label="ResQStock home"
         >
-          <Logo />
+          <Logo height={38} />
         </button>
 
         <nav
           aria-label="Primary"
-          className="order-3 -mx-1 flex w-full items-center gap-1 overflow-x-auto px-1 md:order-none md:mx-0 md:w-auto md:overflow-visible md:px-0"
+          className="order-3 -mx-1 flex w-full items-center gap-1.5 overflow-x-auto px-1 md:order-none md:mx-0 md:w-auto md:overflow-visible md:px-0"
         >
           {navLinks.map(({ key, label, icon: Icon }) => {
             const isActive = activeView === key
@@ -86,15 +86,15 @@ export default function Navbar({ currentUser, activeView, onNavigate, onNavigate
                 aria-current={isActive ? 'page' : undefined}
                 className={`relative flex shrink-0 items-center gap-1.5 rounded-xl px-3.5 py-2 text-sm transition-colors duration-200 ${
                   isActive
-                    ? 'font-semibold text-forest'
-                    : 'font-medium text-muted hover:bg-black/[0.04] hover:text-ink'
+                    ? 'font-semibold text-amberbrand'
+                    : 'font-medium text-muted hover:bg-ice-soft/70 hover:text-ink'
                 }`}
               >
                 {isActive && (
                   <motion.span
                     layoutId="navbar-active-pill"
                     transition={{ duration: 0.2, ease: 'easeOut' }}
-                    className="absolute inset-0 rounded-xl bg-forest/10"
+                    className="absolute inset-0 rounded-xl bg-amberbrand-tint border border-amberbrand/20"
                   />
                 )}
                 <span className="relative z-10 flex items-center gap-1.5">
@@ -106,16 +106,16 @@ export default function Navbar({ currentUser, activeView, onNavigate, onNavigate
           })}
         </nav>
 
-        <div className="flex items-center gap-3">
-          <span className="hidden items-center gap-1.5 rounded-full border border-forest/15 bg-esg-tint px-3 py-1 text-[11px] font-semibold tracking-wider text-forest sm:inline-flex">
+        <div className="flex items-center gap-3.5">
+          <span className="hidden items-center gap-1.5 rounded-full border border-anchor/20 bg-ice px-3 py-1.5 text-[11px] font-semibold tracking-wider text-anchor sm:inline-flex">
             <RoleIcon size={13} />
             {ROLE_LABELS[currentUser.role] || currentUser.role}
           </span>
 
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-2.5">
             <span
               aria-hidden="true"
-              className="grid h-8 w-8 place-items-center rounded-full bg-forest/10 text-xs font-bold text-forest"
+              className="grid h-8 w-8 place-items-center rounded-full bg-anchor text-xs font-bold text-white"
             >
               {initialsOf(displayName)}
             </span>
@@ -127,7 +127,7 @@ export default function Navbar({ currentUser, activeView, onNavigate, onNavigate
           <button
             type="button"
             onClick={onSignOut}
-            className="flex items-center gap-1.5 rounded-lg px-2 py-1.5 text-sm font-medium text-muted transition-colors duration-200 hover:bg-danger-bg hover:text-danger"
+            className="flex items-center gap-1.5 rounded-xl px-2.5 py-2 text-sm font-medium text-muted transition-colors duration-200 hover:bg-danger-bg hover:text-danger"
           >
             <LogOut size={16} />
             <span className="hidden sm:inline">Sign Out</span>
